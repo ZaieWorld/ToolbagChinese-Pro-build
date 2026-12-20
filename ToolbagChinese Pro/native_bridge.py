@@ -33,3 +33,21 @@ class NativeBridge:
         if "\0" in text:
             raise ValueError("文本不能包含空字符")
         return self.dll.PluginTranslate(text.encode("utf-8")).decode("utf-8")
+
+    def configure_hooks(self):
+        self.dll.PluginAttachFontHooks.argtypes = [ctypes.c_void_p] * 3
+        self.dll.PluginAttachFontHooks.restype = ctypes.c_int
+        self.dll.PluginDisableFontHooks.argtypes = []
+        self.dll.PluginDisableFontHooks.restype = ctypes.c_int
+        self.dll.PluginHookStatus.argtypes = []
+        self.dll.PluginHookStatus.restype = ctypes.c_int
+
+    def attach_hooks(self, primary, secondary, measure):
+        result = self.dll.PluginAttachFontHooks(primary, secondary, measure)
+        if result != 0:
+            raise RuntimeError(f"原生 Hook 启用失败，状态 {result}")
+
+    def disable_hooks(self):
+        result = self.dll.PluginDisableFontHooks()
+        if result != 0:
+            raise RuntimeError(f"原生 Hook 停用失败，状态 {result}")
