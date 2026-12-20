@@ -9,6 +9,7 @@ on:
       - 'source/translation_dictionary.h'
       - 'source/build_plugin.bat'
       - 'source/tests/test_plugin_core.py'
+      - 'source/tests/test_simulated_host.py'
       - 'ToolbagChinese Pro/native_bridge.py'
 
 permissions:
@@ -28,6 +29,8 @@ jobs:
         run: call source\build_plugin.bat
       - name: Test native interface
         run: python source/tests/test_plugin_core.py
+      - name: Test simulated host lifecycle
+        run: python source/tests/test_simulated_host.py
       - name: Upload DLL
         uses: actions/upload-artifact@v4
         with:
