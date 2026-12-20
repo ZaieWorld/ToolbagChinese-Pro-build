@@ -540,6 +540,7 @@ static BYTE* ResolveTextDrawMethod(BYTE* textVtable, BYTE* imageBegin,
     return selection.selected();
 }
 
+#ifndef TOOLBAG_READONLY_ANALYZER
 static void EmitJump(BYTE* destination, const void* target);
 static bool InstallInlineHook(BYTE* target, void* replacement,
                               void** original);
@@ -866,3 +867,4 @@ BOOL APIENTRY DllMain(HMODULE module, DWORD reason, LPVOID) {
     }
     return TRUE;
 }
+#endif
