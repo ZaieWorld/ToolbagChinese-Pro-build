@@ -13,6 +13,9 @@ on:
       - 'source/tests/simulated_install.cpp'
       - 'source/text_target_selection.h'
       - 'source/tests/test_target_selection.cpp'
+      - 'source/inspect_host.cpp'
+      - 'source/build_inspector.bat'
+      - 'source/hook.cpp'
       - 'ToolbagChinese Pro/native_bridge.py'
 
 permissions:
@@ -23,6 +26,12 @@ jobs:
     runs-on: windows-2022
     steps:
       - uses: actions/checkout@v4
+      - uses: actions/checkout@v4
+        with:
+          repository: iillya/ToolbagChinese
+          ref: 8aaf8c0c5cb2af9b9aa0a0d57c945ca1cac4c7f6
+          path: upstream
+          sparse-checkout: third_party/zydis
       - uses: actions/setup-python@v5
         with:
           python-version: '3.11'
@@ -38,6 +47,21 @@ jobs:
         run: ./build/plugin/test_simulated_install.exe
       - name: Test text target selection
         run: ./build/plugin/test_target_selection.exe
+      - name: Verify decoder source hashes
+        run: |
+          if ((Get-FileHash upstream/third_party/zydis/Zydis.c).Hash -ne '50963D5E69E326A05EF6C6DACDDAEB102CE0D9E62A2EFB80CACEB130C6A41EE5') { throw 'Zydis.c hash mismatch' }
+          if ((Get-FileHash upstream/third_party/zydis/Zydis.h).Hash -ne '26920CCFC15F17F3D86C2C5072DF4B202EAA4273C34BD6C9F638BEB1A1BCB983') { throw 'Zydis.h hash mismatch' }
+      - name: Build read-only inspector
+        shell: cmd
+        run: call source\build_inspector.bat
+      - name: Test decoder
+        run: ./build/plugin/inspect_host.exe --self-test
+      - name: Upload read-only inspector
+        uses: actions/upload-artifact@v4
+        with:
+          name: read-only-inspector-windows-x64
+          path: build/plugin/inspect_host.exe
+          if-no-files-found: error
       - name: Upload DLL
         uses: actions/upload-artifact@v4
         with:
