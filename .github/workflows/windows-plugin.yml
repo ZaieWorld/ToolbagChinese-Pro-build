@@ -20,7 +20,9 @@ on:
       - 'source/tests/minhook/**'
       - 'source/hooked/**'
       - 'source/plugin_hooks.cpp'
+      - 'source/plugin_toolbag.cpp'
       - 'source/plugin_api.h'
+      - 'source/host_*.h'
       - 'ToolbagChinese Pro/native_bridge.py'
       - 'ToolbagChinese Pro/native_bridge.py'
 
