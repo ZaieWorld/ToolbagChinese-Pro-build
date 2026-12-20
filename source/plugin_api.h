@@ -13,4 +13,6 @@ TOOLBAG_API const char* __cdecl PluginTranslate(const char* text);
 TOOLBAG_API int __cdecl PluginAttachFontHooks(void* primary, void* secondary, void* measure);
 TOOLBAG_API int __cdecl PluginDisableFontHooks();
 TOOLBAG_API int __cdecl PluginHookStatus();
+TOOLBAG_API int __cdecl PluginCheckToolbag();
+TOOLBAG_API int __cdecl PluginAttachToolbag();
 }
