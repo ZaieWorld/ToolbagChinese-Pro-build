@@ -11,7 +11,7 @@ if errorlevel 1 exit /b 1
 set "OUT=%~dp0..\build\plugin"
 set "ZYDIS=%~dp0..\upstream\third_party\zydis"
 if not exist "%OUT%" mkdir "%OUT%"
-cl /nologo /O2 /TC /DZYDIS_STATIC_BUILD /c "%ZYDIS%\Zydis.c" /Fo:"%OUT%\zydis.obj"
+cl /nologo /O2 /TC /DZYDIS_STATIC_BUILD /I"%ZYDIS%" /c "%ZYDIS%\Zydis.c" /Fo:"%OUT%\zydis.obj"
 if errorlevel 1 exit /b 1
 cl /nologo /O2 /EHsc /std:c++20 /utf-8 /DZYDIS_STATIC_BUILD /I"%ZYDIS%" "%~dp0inspect_host.cpp" "%OUT%\zydis.obj" /Fo:"%OUT%\inspect_host.obj" /Fe:"%OUT%\inspect_host.exe"
 exit /b %errorlevel%
