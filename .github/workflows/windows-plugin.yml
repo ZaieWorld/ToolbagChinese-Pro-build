@@ -86,6 +86,12 @@ jobs:
           cmake --build build/hooked --config Release
       - name: Test plugin hook lifecycle
         run: ./build/hooked/Release/plugin_hooks_test.exe source/tests/minhook/dictionary.json
+      - name: Upload experimental hooked module
+        uses: actions/upload-artifact@v4
+        with:
+          name: ToolbagChineseHookedPlugin-experimental-windows-x64
+          path: build/hooked/Release/ToolbagChineseHookedPlugin.dll
+          if-no-files-found: error
       - name: Upload read-only inspector
         uses: actions/upload-artifact@v4
         with:
