@@ -51,3 +51,17 @@ class NativeBridge:
         result = self.dll.PluginDisableFontHooks()
         if result != 0:
             raise RuntimeError(f"原生 Hook 停用失败，状态 {result}")
+
+    def configure_toolbag(self):
+        self.dll.PluginCheckToolbag.argtypes = []
+        self.dll.PluginCheckToolbag.restype = ctypes.c_int
+        self.dll.PluginAttachToolbag.argtypes = []
+        self.dll.PluginAttachToolbag.restype = ctypes.c_int
+
+    def check_toolbag(self):
+        return self.dll.PluginCheckToolbag()
+
+    def attach_toolbag(self):
+        result = self.dll.PluginAttachToolbag()
+        if result != 0:
+            raise RuntimeError(f"八猴版本校验或启用失败，状态 {result}")
