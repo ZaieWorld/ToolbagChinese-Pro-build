@@ -1,0 +1,36 @@
+name: Windows plugin build
+
+on:
+  workflow_dispatch:
+  push:
+    paths:
+      - '.github/workflows/windows-plugin.yml'
+      - 'source/plugin_core.cpp'
+      - 'source/translation_dictionary.h'
+      - 'source/build_plugin.bat'
+      - 'source/tests/test_plugin_core.py'
+      - 'ToolbagChinese Pro/native_bridge.py'
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: windows-2022
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+          architecture: x64
+      - name: Build plugin DLL
+        shell: cmd
+        run: call source\build_plugin.bat
+      - name: Test native interface
+        run: python source/tests/test_plugin_core.py
+      - name: Upload DLL
+        uses: actions/upload-artifact@v4
+        with:
+          name: ToolbagChinesePlugin-windows-x64
+          path: build/plugin/ToolbagChinesePlugin.dll
+          if-no-files-found: error
