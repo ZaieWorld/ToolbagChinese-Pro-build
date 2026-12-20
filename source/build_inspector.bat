@@ -14,4 +14,6 @@ if not exist "%OUT%" mkdir "%OUT%"
 cl /nologo /O2 /TC /DZYDIS_STATIC_BUILD /I"%ZYDIS%" /c "%ZYDIS%\Zydis.c" /Fo:"%OUT%\zydis.obj"
 if errorlevel 1 exit /b 1
 cl /nologo /O2 /EHsc /std:c++20 /utf-8 /DZYDIS_STATIC_BUILD /I"%ZYDIS%" "%~dp0inspect_host.cpp" "%OUT%\zydis.obj" /Fo:"%OUT%\inspect_host.obj" /Fe:"%OUT%\inspect_host.exe"
+if errorlevel 1 exit /b 1
+cl /nologo /O2 /EHa /std:c++20 /utf-8 /DZYDIS_STATIC_BUILD /I"%ZYDIS%" "%~dp0tests\runtime.cpp" "%OUT%\zydis.obj" /Fo:"%OUT%\runtime_test.obj" /Fe:"%OUT%\runtime_test.exe"
 exit /b %errorlevel%
