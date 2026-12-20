@@ -10,6 +10,13 @@
 #include <thread>
 #include <vector>
 #include "../../plugin_api.h"
+#include "../../host_target_range.h"
+#include "../../host_sha256.h"
+
+static_assert(IsTargetRange(100, 32, 100, 32));
+static_assert(!IsTargetRange(101, 32, 100, 32));
+static_assert(!IsTargetRange(99, 1, 100, 32));
+static_assert(!IsTargetRange(0xfffffff0u, 32, 0, 0xffffffffu));
 
 static thread_local std::string observed;
 __declspec(noinline) static void Primary(void*, const char* text) { observed = text; }
@@ -27,6 +34,21 @@ static MeasureFn volatile measureCall = Measure;
 
 int wmain(int argc, wchar_t** argv) {
     assert(argc == 2);
+    // Entry fingerprint comparison accepts the expected digest and rejects changes.
+    const BYTE sample[] = {'a', 'b', 'c'};
+    {
+        Sha256 hash;
+        assert(hash.initialize() && hash.add(sample, sizeof(sample)));
+        assert(hash.matches("BA7816BF8F01CFEA414140DE5DAE2223B00361A396177A9CB410FF61F20015AD"));
+    }
+    {
+        Sha256 hash;
+        assert(hash.initialize() && hash.add(sample, sizeof(sample)));
+        assert(!hash.matches("0000000000000000000000000000000000000000000000000000000000000000"));
+    }
+    // This test executable is not an allowlisted Toolbag image.
+    assert(PluginCheckToolbag() == 10);
+    assert(PluginAttachToolbag() == 10 && PluginHookStatus() == 0);
     void* p = reinterpret_cast<void*>(Primary);
     void* s = reinterpret_cast<void*>(Secondary);
     void* m = reinterpret_cast<void*>(Measure);
