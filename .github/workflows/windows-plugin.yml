@@ -11,6 +11,8 @@ on:
       - 'source/tests/test_plugin_core.py'
       - 'source/tests/test_simulated_host.py'
       - 'source/tests/simulated_install.cpp'
+      - 'source/text_target_selection.h'
+      - 'source/tests/test_target_selection.cpp'
       - 'ToolbagChinese Pro/native_bridge.py'
 
 permissions:
@@ -34,6 +36,8 @@ jobs:
         run: python source/tests/test_simulated_host.py
       - name: Test simulated installation and rollback
         run: ./build/plugin/test_simulated_install.exe
+      - name: Test text target selection
+        run: ./build/plugin/test_target_selection.exe
       - name: Upload DLL
         uses: actions/upload-artifact@v4
         with:
