@@ -16,6 +16,7 @@ on:
       - 'source/inspect_host.cpp'
       - 'source/build_inspector.bat'
       - 'source/hook.cpp'
+      - 'source/tests/runtime.cpp'
       - 'ToolbagChinese Pro/native_bridge.py'
 
 permissions:
@@ -58,6 +59,8 @@ jobs:
         run: call source\build_inspector.bat
       - name: Test decoder
         run: ./build/plugin/inspect_host.exe --self-test
+      - name: Test legacy relocation and callbacks
+        run: ./build/plugin/runtime_test.exe
       - name: Upload read-only inspector
         uses: actions/upload-artifact@v4
         with:
