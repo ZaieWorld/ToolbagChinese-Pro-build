@@ -47,10 +47,12 @@ jobs:
         run: ./build/plugin/test_simulated_install.exe
       - name: Test text target selection
         run: ./build/plugin/test_target_selection.exe
-      - name: Verify decoder source hashes
+      - name: Verify decoder Git blobs
         run: |
-          if ((Get-FileHash upstream/third_party/zydis/Zydis.c).Hash -ne '50963D5E69E326A05EF6C6DACDDAEB102CE0D9E62A2EFB80CACEB130C6A41EE5') { throw 'Zydis.c hash mismatch' }
-          if ((Get-FileHash upstream/third_party/zydis/Zydis.h).Hash -ne '26920CCFC15F17F3D86C2C5072DF4B202EAA4273C34BD6C9F638BEB1A1BCB983') { throw 'Zydis.h hash mismatch' }
+          if ((git -C upstream rev-parse 'HEAD:third_party/zydis/Zydis.c') -ne '2fd3fa3cdcc74325b12d0dde28428e9be9840253') { throw 'Zydis.c Git blob mismatch' }
+          if ((git -C upstream rev-parse 'HEAD:third_party/zydis/Zydis.h') -ne '07148ba4cd53530acdcf09b82e8350f41ef445a4') { throw 'Zydis.h Git blob mismatch' }
+          git -C upstream diff --quiet -- third_party/zydis
+          if ($LASTEXITCODE -ne 0) { throw 'Decoder checkout modified' }
       - name: Build read-only inspector
         shell: cmd
         run: call source\build_inspector.bat
