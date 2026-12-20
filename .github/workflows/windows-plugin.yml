@@ -17,6 +17,7 @@ on:
       - 'source/build_inspector.bat'
       - 'source/hook.cpp'
       - 'source/tests/runtime.cpp'
+      - 'source/tests/minhook/**'
       - 'ToolbagChinese Pro/native_bridge.py'
 
 permissions:
@@ -25,6 +26,7 @@ permissions:
 jobs:
   build:
     runs-on: windows-2022
+    timeout-minutes: 15
     steps:
       - uses: actions/checkout@v4
       - uses: actions/checkout@v4
@@ -33,6 +35,11 @@ jobs:
           ref: 8aaf8c0c5cb2af9b9aa0a0d57c945ca1cac4c7f6
           path: upstream
           sparse-checkout: third_party/zydis
+      - uses: actions/checkout@v4
+        with:
+          repository: TsudaKageyu/minhook
+          ref: 6c159f4e551edaff1bc00b4dd267fa53bfabca74
+          path: upstream-minhook
       - uses: actions/setup-python@v5
         with:
           python-version: '3.11'
@@ -61,6 +68,13 @@ jobs:
         run: ./build/plugin/inspect_host.exe --self-test
       - name: Test legacy relocation and callbacks
         run: ./build/plugin/runtime_test.exe
+      - name: Build isolated MinHook test
+        run: |
+          cmake -S source/tests/minhook -B build/minhook -A x64 -DMINHOOK_SOURCE_DIR="$pwd/upstream-minhook"
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          cmake --build build/minhook --config Release
+      - name: Test isolated MinHook lifecycle
+        run: ./build/minhook/Release/minhook_lifecycle_test.exe
       - name: Upload read-only inspector
         uses: actions/upload-artifact@v4
         with:
