@@ -10,6 +10,7 @@ on:
       - 'source/build_plugin.bat'
       - 'source/tests/test_plugin_core.py'
       - 'source/tests/test_simulated_host.py'
+      - 'source/tests/simulated_install.cpp'
       - 'ToolbagChinese Pro/native_bridge.py'
 
 permissions:
@@ -31,6 +32,8 @@ jobs:
         run: python source/tests/test_plugin_core.py
       - name: Test simulated host lifecycle
         run: python source/tests/test_simulated_host.py
+      - name: Test simulated installation and rollback
+        run: ./build/plugin/test_simulated_install.exe
       - name: Upload DLL
         uses: actions/upload-artifact@v4
         with:
