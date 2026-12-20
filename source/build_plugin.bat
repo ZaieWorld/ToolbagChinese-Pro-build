@@ -16,4 +16,6 @@ if not exist "%OUT%" mkdir "%OUT%"
 cl /nologo /O2 /W4 /EHsc /std:c++20 /utf-8 /LD "%~dp0plugin_core.cpp" /Fo:"%OUT%\plugin_core.obj" /Fe:"%OUT%\ToolbagChinesePlugin.dll" /link /IMPLIB:"%OUT%\ToolbagChinesePlugin.lib"
 if errorlevel 1 exit /b 1
 cl /nologo /O2 /W4 /EHsc /std:c++20 /utf-8 "%~dp0tests\simulated_install.cpp" /Fo:"%OUT%\simulated_install.obj" /Fe:"%OUT%\test_simulated_install.exe"
+if errorlevel 1 exit /b 1
+cl /nologo /O2 /W4 /EHsc /std:c++20 /utf-8 "%~dp0tests\test_target_selection.cpp" /Fo:"%OUT%\target_selection.obj" /Fe:"%OUT%\test_target_selection.exe"
 exit /b %errorlevel%
