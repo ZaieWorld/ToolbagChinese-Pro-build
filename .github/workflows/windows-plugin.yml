@@ -18,6 +18,10 @@ on:
       - 'source/hook.cpp'
       - 'source/tests/runtime.cpp'
       - 'source/tests/minhook/**'
+      - 'source/hooked/**'
+      - 'source/plugin_hooks.cpp'
+      - 'source/plugin_api.h'
+      - 'ToolbagChinese Pro/native_bridge.py'
       - 'ToolbagChinese Pro/native_bridge.py'
 
 permissions:
@@ -75,6 +79,13 @@ jobs:
           cmake --build build/minhook --config Release
       - name: Test isolated MinHook lifecycle
         run: ./build/minhook/Release/minhook_lifecycle_test.exe
+      - name: Build hooked plugin test module
+        run: |
+          cmake -S source/hooked -B build/hooked -A x64 -DMINHOOK_SOURCE_DIR="$pwd/upstream-minhook"
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          cmake --build build/hooked --config Release
+      - name: Test plugin hook lifecycle
+        run: ./build/hooked/Release/plugin_hooks_test.exe source/tests/minhook/dictionary.json
       - name: Upload read-only inspector
         uses: actions/upload-artifact@v4
         with:
