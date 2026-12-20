@@ -4,6 +4,7 @@
 #include <filesystem>
 #include <fstream>
 #include <stdexcept>
+#include <array>
 
 static bool Fits(size_t offset, size_t size, size_t total) {
     return offset <= total && size <= total - offset;
@@ -76,6 +77,66 @@ static std::vector<BYTE> ReadImage(const std::filesystem::path& path) {
     return image;
 }
 
+struct ArgumentUse {
+    int reads = 0;
+    int writes = 0;
+    int addresses = 0;
+    int firstRead = -1;
+};
+
+struct ArgumentClues {
+    std::array<ArgumentUse, 4> registers{};
+    int directCalls = 0;
+};
+
+static ArgumentClues InspectArguments(BYTE* entry, BYTE* end) {
+    constexpr ZydisRegister args[] = {ZYDIS_REGISTER_RCX, ZYDIS_REGISTER_RDX,
+                                      ZYDIS_REGISTER_R8, ZYDIS_REGISTER_R9};
+    ArgumentClues clues;
+    size_t offset = 0;
+    while (offset < 0x90 && entry + offset < end) {
+        DecodedInstruction decoded;
+        if (!DecodeInstruction(entry + offset, static_cast<size_t>(end - entry - offset), decoded)) break;
+        BYTE* target = nullptr;
+        if (IsDirectCall(entry + offset, decoded, target)) ++clues.directCalls;
+        for (ZyanU8 i = 0; i < decoded.instruction.operand_count_visible; ++i) {
+            const auto& op = decoded.operands[i];
+            for (size_t a = 0; a < 4; ++a) {
+                auto& use = clues.registers[a];
+                auto matches = [&](ZydisRegister reg) {
+                    return reg != ZYDIS_REGISTER_NONE &&
+                        ZydisRegisterGetLargestEnclosing(ZYDIS_MACHINE_MODE_LONG_64, reg) == args[a];
+                };
+                if (op.type == ZYDIS_OPERAND_TYPE_REGISTER && matches(op.reg.value)) {
+                    if (op.actions & ZYDIS_OPERAND_ACTION_MASK_READ) {
+                        ++use.reads;
+                        if (use.firstRead < 0) use.firstRead = static_cast<int>(offset);
+                    }
+                    if (op.actions & ZYDIS_OPERAND_ACTION_MASK_WRITE) ++use.writes;
+                } else if (op.type == ZYDIS_OPERAND_TYPE_MEMORY &&
+                           (matches(op.mem.base) || matches(op.mem.index))) {
+                    ++use.addresses;
+                    if (use.firstRead < 0) use.firstRead = static_cast<int>(offset);
+                }
+            }
+        }
+        offset += decoded.instruction.length;
+        if (decoded.instruction.meta.category == ZYDIS_CATEGORY_RET) break;
+    }
+    return clues;
+}
+
+static void PrintArguments(BYTE* entry, BYTE* end) {
+    const char* names[] = {"RCX", "RDX", "R8", "R9"};
+    const auto clues = InspectArguments(entry, end);
+    for (size_t i = 0; i < 4; ++i) {
+        const auto& use = clues.registers[i];
+        printf("  %s read=%d write=%d address=%d first-read-offset=%d\n",
+               names[i], use.reads, use.writes, use.addresses, use.firstRead);
+    }
+    printf("  Direct calls in linear window: %d\n", clues.directCalls);
+}
+
 int wmain(int argc, wchar_t** argv) {
     try {
         if (argc != 2) throw std::runtime_error("Usage: inspect_host.exe <PE file> | --self-test");
@@ -86,6 +147,11 @@ int wmain(int argc, wchar_t** argv) {
             if (!DecodeInstruction(code, sizeof(code), decoded) ||
                 !IsDirectCall(code, decoded, target) || target != code + 10)
                 throw std::runtime_error("Decoder self-test failed");
+            BYTE args[] = {0x48, 0x85, 0xd2, 0x4c, 0x89, 0xcb, 0xc3};
+            const auto clues = InspectArguments(args, args + sizeof(args));
+            if (clues.registers[0].reads != 0 || clues.registers[1].reads < 1 ||
+                clues.registers[3].reads != 1 || clues.directCalls != 0)
+                throw std::runtime_error("Argument self-test failed");
             puts("Decoder self-test passed");
             return 0;
         }
@@ -105,10 +171,14 @@ int wmain(int argc, wchar_t** argv) {
         if (!CollectReachableCalls(draw, begin, end, calls)) throw std::runtime_error("Call walk failed");
         for (BYTE* call : calls) {
             if (!IsExecutableAddress(call, begin, end)) continue;
-            if (LooksLikeFontCompileFunction(call, begin, end))
+            if (LooksLikeFontCompileFunction(call, begin, end)) {
                 printf("Compile candidate RVA: %llu\n", static_cast<unsigned long long>(call - base));
-            if (LooksLikeMeasureFunction(call, end))
+                PrintArguments(call, end);
+            }
+            if (LooksLikeMeasureFunction(call, end)) {
                 printf("Measure candidate RVA: %llu\n", static_cast<unsigned long long>(call - base));
+                PrintArguments(call, end);
+            }
         }
         return 0;
     } catch (const std::exception& error) {
